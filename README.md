@@ -19,6 +19,8 @@ HTTPS proxy so the agent never sees them. One promise, one wire, no daemon.
 > scope — Veil leaves them alone. See [docs/MVP.md](docs/MVP.md) for the full
 > contract.
 
+Created by [Ben Charest](https://www.bencharest.com/).
+
 ## Demo
 
 ![Veil blocks an AI agent from leaking a GitHub token to the wrong host](.github/demo.gif)
