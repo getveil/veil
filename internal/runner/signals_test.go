@@ -102,16 +102,12 @@ func TestForwardSignals_SecondSignalAlsoForwarded(t *testing.T) {
 	// That bypasses the OS-signal hop entirely and tests the post-forward
 	// behavior precisely: that the function keeps forwarding after the first.
 	//
-	// Run forwardSignals in a goroutine and inject signals by sending them to
+	// Start forwardSignals and inject signals by sending them to
 	// the current process — Go's os/signal will deliver them on the chan
 	// inside forwardSignals, which then re-emits them at the child PG.
 	sigCtx, sigCancel := context.WithCancel(context.Background())
 	defer sigCancel()
-	done := make(chan struct{})
-	go func() {
-		forwardSignals(sigCtx, child)
-		close(done)
-	}()
+	done := forwardSignals(sigCtx, child)
 
 	// Wait for the child to print READY so trap handlers are installed before
 	// the first signal is delivered. Without this gate the SIGINT can race the
@@ -232,11 +228,7 @@ func TestForwardSignals_SIGTERMEscalatesToKill(t *testing.T) {
 
 	sigCtx, sigCancel := context.WithCancel(context.Background())
 	defer sigCancel()
-	done := make(chan struct{})
-	go func() {
-		forwardSignals(sigCtx, child)
-		close(done)
-	}()
+	done := forwardSignals(sigCtx, child)
 
 	// Wait for READY so the SIGTERM trap is installed before we signal.
 	scanner := bufio.NewScanner(stdout)

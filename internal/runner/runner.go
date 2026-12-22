@@ -185,7 +185,7 @@ func Run(ctx context.Context, cfg Config) (*Result, error) {
 
 	sigCtx, sigCancel := context.WithCancel(ctx)
 	defer sigCancel()
-	go forwardSignals(sigCtx, child)
+	forwardSignals(sigCtx, child)
 
 	waitErr := child.Wait()
 	sigCancel()
