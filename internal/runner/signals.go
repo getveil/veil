@@ -21,6 +21,12 @@ var (
 
 // forwardSignals listens for termination-related signals and forwards them to
 // the child process group (negative PID) so the entire tree receives them.
+//
+// The signal subscription is installed before forwardSignals returns, so no
+// signal delivered after the call can be missed. Forwarding runs in its own
+// goroutine until ctx is canceled; the returned channel is closed when that
+// goroutine exits.
+//
 // If the child doesn't exit within escalateTimeout after a SIGINT or SIGTERM,
 // SIGTERM is sent. If still alive after killTimeout, SIGKILL is sent.
 //
@@ -35,11 +41,21 @@ var (
 // requested termination still exits within killTimeout. SIGQUIT and SIGHUP
 // are forwarded but do not start the ladder — SIGQUIT is conventionally a
 // dump-and-continue signal, and SIGHUP is widely used as a reload trigger.
-func forwardSignals(ctx context.Context, cmd *exec.Cmd) {
+func forwardSignals(ctx context.Context, cmd *exec.Cmd) <-chan struct{} {
 	sigs := make(chan os.Signal, 4)
 	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM, syscall.SIGQUIT, syscall.SIGHUP)
-	defer signal.Stop(sigs)
 
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		defer signal.Stop(sigs)
+		forwardLoop(ctx, cmd, sigs)
+	}()
+	return done
+}
+
+// forwardLoop relays signals from sigs to the child until ctx is canceled.
+func forwardLoop(ctx context.Context, cmd *exec.Cmd, sigs <-chan os.Signal) {
 	var escalateOnce sync.Once
 
 	for {
