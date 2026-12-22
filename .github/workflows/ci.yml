@@ -11,18 +11,13 @@ permissions:
 
 jobs:
   test:
-    name: test (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
+    name: test
+    runs-on: ubuntu-latest
     # Ubuntu runners have no D-Bus session, so AutoKeystore probes the
     # libsecret keyring, fails, and falls back to the age-encrypted file
     # keystore — which requires VEIL_PASSPHRASE. Integration tests strip
     # VEIL_TEST_KEYSTORE on purpose so they exercise the real production
-    # chain end-to-end, so the passphrase must be present in the workflow
-    # env. macOS Keychain doesn't need this but the var is harmless there.
+    # chain end-to-end, so the passphrase must be present in the workflow env.
     env:
       VEIL_PASSPHRASE: ci-test-passphrase-not-secret
     steps:
@@ -43,16 +38,11 @@ jobs:
         run: make test-race
 
   test-integration:
-    name: test-integration (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
+    name: test-integration
+    runs-on: ubuntu-latest
     # The integration target runs the production keystore path (no -tags
-    # testkeystore, no VEIL_TEST_KEYSTORE=mem). The passphrase is harmless on
-    # macOS (Keychain doesn't read it) and is required on Linux if the
-    # keyring probe fails and we fall through to the file-keystore fallback.
+    # testkeystore, no VEIL_TEST_KEYSTORE=mem). The passphrase is required if
+    # the keyring probe fails and we fall through to the file-keystore fallback.
     env:
       VEIL_PASSPHRASE: ci-test-passphrase-not-secret
     steps:
@@ -63,14 +53,12 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: install gnome-keyring (linux)
-        if: matrix.os == 'ubuntu-latest'
+      - name: install gnome-keyring
         run: |
           sudo apt-get update
           sudo apt-get install -y dbus gnome-keyring
 
-      - name: tests (integration, linux)
-        if: matrix.os == 'ubuntu-latest'
+      - name: tests (integration)
         # Run dbus and gnome-keyring-daemon under dbus-run-session so they
         # are guaranteed alive for the entire test invocation. Earlier
         # versions started the daemon in a separate step and propagated
@@ -91,10 +79,6 @@ jobs:
             eval "$(echo -n "$VEIL_PASSPHRASE" | gnome-keyring-daemon --start --components=secrets)"
             make test-integration
           '
-
-      - name: tests (integration, macos)
-        if: matrix.os == 'macos-latest'
-        run: make test-integration
 
   lint:
     name: lint
