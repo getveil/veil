@@ -28,7 +28,7 @@ Commits use [Conventional Commits](https://www.conventionalcommits.org/) — see
 
 - Branch off `main`. One logical change per PR.
 - Add or update tests for behavior changes. New providers (placeholder patterns) need at least one positive and one negative match test.
-- The CI matrix runs on macOS and Ubuntu. Don't ignore failures on either.
+- CI runs on Ubuntu only. If you touch macOS-specific code (Keychain, process handling), run `make test` and `make test-integration` on a Mac.
 - Be patient with review — this is a side project.
 
 ## License
